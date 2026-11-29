@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: creativamente-gateway
+  cloud:
+    gateway:
+      # Evita cabeceras CORS duplicadas (Gateway + Spring Security del backend):
+      # el navegador rechaza la respuesta si Access-Control-Allow-Origin llega dos veces.
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
+      # CORS global: el frontend (React/Vite) llama al Gateway, no al backend directamente.
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins:
+              - "${FRONTEND_URL:http://localhost:5173}"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - PATCH
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            allowCredentials: true
+      routes:
+        - id: creativamente-backend
+          uri: ${BACKEND_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
+          filters:
+            # Mantiene el Host original (gateway:8080) para que Swagger genere
+            # sus URLs "Try it out" pasando por el Gateway y no directo al backend.
+            - PreserveHostHeader
